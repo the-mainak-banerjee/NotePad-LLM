@@ -8,7 +8,7 @@ import { FileText, MessageCircle } from "lucide-react";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("sources");
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [notebookId, setNotebookId] = useState<string | null>(null);
 
   return (
     <div className="h-screen bg-background flex flex-col pb-4">
@@ -35,13 +35,13 @@ export default function Home() {
       <div className="flex-1 flex flex-col md:flex-row px-4 gap-4">
         {/* Sources Panel */}
         <div
-          className={`mt-2 md:mt-0md:w-1/3 border border-border rounded-md ${
+          className={`mt-2 md:mt-0 md:w-1/3 border border-border rounded-md ${
             activeTab === "sources" ? "block" : "hidden md:block"
           }`}
         >
           <SourcesPanel
-            sessionId={sessionId}
-            onSessionIdChange={setSessionId}
+            notebookId={notebookId}
+            onNotebookIdChange={setNotebookId}
           />
         </div>
 
@@ -51,7 +51,7 @@ export default function Home() {
             activeTab === "chat" ? "block" : "hidden md:block"
           }`}
         >
-          <ChatPanel sessionId={sessionId} />
+          <ChatPanel notebookId={notebookId} />
         </div>
       </div>
     </div>

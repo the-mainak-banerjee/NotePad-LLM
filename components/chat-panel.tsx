@@ -23,13 +23,14 @@ interface Message {
 }
 
 interface ChatPanelProps {
-  sessionId: string | null;
+  notebookId: string | null;
 }
 
-export function ChatPanel({ sessionId }: ChatPanelProps) {
+export function ChatPanel({ notebookId }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  console.log("notebookId on chat", notebookId);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +49,7 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
     event.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    if (!sessionId) {
+    if (!notebookId) {
       const errorMessage: Message = {
         id: Date.now().toString(),
         content:
@@ -81,15 +82,16 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
       const response = await axios.post("/api/chat", {
         message: currentInput,
         conversationHistory,
-        sessionId: sessionId, // Include sessionId in chat request
+        notebookId: notebookId, // Include notebookId in chat request
       });
 
+      console.log(response.data);
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
-        content: response.data.message,
+        content: response.data.data.answer,
         role: "assistant",
         timestamp: new Date(),
-        sources: response.data.sources,
+        sources: response.data.data.sources,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -114,7 +116,7 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
       <div className="border-b border-border p-4">
         <h2 className="text-xl font-semibold">Chat with your sources</h2>
         <p className="text-sm text-muted-foreground">
-          {sessionId
+          {notebookId
             ? "Ask questions about your uploaded content"
             : "Upload sources to start chatting"}
         </p>
@@ -123,10 +125,10 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
       {/* Messages */}
       <ScrollArea
         ref={scrollAreaRef}
-        className="flex-1 h-[calc(100vh-160px + 64px)] p-4"
+        className="flex-1 max-h-[calc(100vh-250px)] p-4"
       >
         <div className="space-y-4 pr-4">
-          {sessionId ? (
+          {notebookId ? (
             !!messages.length ? (
               messages.map((message) => (
                 <div
@@ -136,7 +138,7 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
                   }`}
                 >
                   <Card
-                    className={`max-w-[80%] ${
+                    className={`max-w-[80%] py-0 ${
                       message.role === "user"
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted"
@@ -226,16 +228,16 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              sessionId
+              notebookId
                 ? "Ask a question about your sources..."
                 : "Upload sources first..."
             }
             className="flex-1"
-            disabled={isLoading || !sessionId}
+            disabled={isLoading || !notebookId}
           />
           <Button
             type="submit"
-            disabled={!input.trim() || isLoading || !sessionId}
+            disabled={!input.trim() || isLoading || !notebookId}
           >
             {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

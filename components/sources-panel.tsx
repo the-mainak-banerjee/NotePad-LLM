@@ -25,25 +25,28 @@ interface Source {
   name: string;
   type: "file" | "url" | "text";
   status: "processing" | "ready" | "error";
+  documentId?: string; // Added to track the actual document ID from the backend
 }
 
 interface SourcesPanelProps {
-  sessionId: string | null;
-  onSessionIdChange: (sessionId: string) => void;
+  notebookId: string | null;
+  onNotebookIdChange: (notebookId: string) => void;
 }
 
 export function SourcesPanel({
-  sessionId,
-  onSessionIdChange,
+  notebookId,
+  onNotebookIdChange,
 }: SourcesPanelProps) {
   const [sources, setSources] = useState<Source[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSourceUploading, setIsSourceUploading] = useState(false);
 
   const addSource = async (
     name: string,
     type: "file" | "url" | "text",
     data?: File | string
   ) => {
+    setIsSourceUploading(true);
     const newSource: Source = {
       id: Date.now().toString(),
       name,
@@ -51,6 +54,7 @@ export function SourcesPanel({
       status: "processing",
     };
     setSources((prev) => [...prev, newSource]);
+    setIsDialogOpen(false);
 
     try {
       let response;
@@ -58,8 +62,8 @@ export function SourcesPanel({
         // Handle file upload
         const formData = new FormData();
         formData.append("file", data);
-        if (sessionId) {
-          formData.append("sessionId", sessionId);
+        if (notebookId) {
+          formData.append("notebookId", notebookId);
         }
         response = await axios.post("/api/sources", formData, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -71,7 +75,7 @@ export function SourcesPanel({
           {
             type,
             content: data,
-            sessionId: sessionId,
+            notebookId: notebookId,
           },
           {
             headers: { "Content-Type": "application/json" },
@@ -79,15 +83,20 @@ export function SourcesPanel({
         );
       }
 
-      console.log("[v0] API Response:", response.data);
-      if (!sessionId && response.data.sessionId) {
-        onSessionIdChange(response.data.sessionId);
+      if (!notebookId && response.data.data.notebookId) {
+        onNotebookIdChange(response.data.data.notebookId);
       }
 
       // Update source status to ready
       setSources((prev) =>
         prev.map((source) =>
-          source.id === newSource.id ? { ...source, status: "ready" } : source
+          source.id === newSource.id
+            ? {
+                ...source,
+                status: "ready",
+                documentId: response.data.data.documentId,
+              }
+            : source
         )
       );
     } catch (error) {
@@ -98,13 +107,29 @@ export function SourcesPanel({
           source.id === newSource.id ? { ...source, status: "error" } : source
         )
       );
+      setIsDialogOpen(false);
+    } finally {
+      setIsSourceUploading(false);
     }
-
-    setIsDialogOpen(false);
   };
 
-  const removeSource = (id: string) => {
-    setSources((prev) => prev.filter((source) => source.id !== id));
+  const removeSource = async (id: string, documentId?: string) => {
+    console.log("first");
+    try {
+      if (documentId) {
+        const source = sources.find((s) => s.documentId === documentId);
+        if (!source) return;
+        await axios.delete("/api/sources/delete", {
+          data: {
+            documentId: documentId,
+            notebookId,
+          },
+        });
+      }
+      setSources((prev) => prev.filter((source) => source.id !== id));
+    } catch (error) {
+      console.error("[v0] API Error:", error);
+    }
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,7 +166,11 @@ export function SourcesPanel({
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="w-full bg-transparent" variant="outline">
+            <Button
+              className="w-full bg-transparent"
+              variant="outline"
+              disabled={isSourceUploading}
+            >
               <Upload className="w-4 h-4 mr-2" />
               Upload Source
             </Button>
@@ -208,7 +237,7 @@ export function SourcesPanel({
                       id="text-input"
                       name="text"
                       placeholder="Paste your text content here..."
-                      className="mt-2 min-h-[100px]"
+                      className="mt-2 min-h-[100px] max-h-[200px]"
                       required
                     />
                   </div>
@@ -223,7 +252,7 @@ export function SourcesPanel({
       </div>
 
       {/* Sources List */}
-      <ScrollArea className="flex-1 h-[calc(100vh-200px)]">
+      <ScrollArea className="flex-1 max-h-[calc(100vh-200px)]">
         <div className="grid grid-cols-1 gap-2 pr-4">
           {sources.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center text-muted-foreground py-8 min-h-[calc(100vh-300px)]">
@@ -312,8 +341,11 @@ export function SourcesPanel({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => removeSource(source.id)}
+                      onClick={() => removeSource(source.id, source.documentId)}
                       className="h-6 w-6 p-0 hover:bg-destructive hover:text-destructive-foreground flex-shrink-0"
+                      disabled={
+                        source.status === "processing" || isSourceUploading
+                      }
                     >
                       <X className="w-3 h-3" />
                     </Button>
