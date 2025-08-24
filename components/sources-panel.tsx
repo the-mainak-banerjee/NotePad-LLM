@@ -114,7 +114,6 @@ export function SourcesPanel({
   };
 
   const removeSource = async (id: string, documentId?: string) => {
-    console.log("first");
     try {
       if (documentId) {
         const source = sources.find((s) => s.documentId === documentId);

@@ -162,16 +162,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 }
 
 function buildSystemPrompt(): string {
-  return `You are an AI assistant that answers questions based on the provided context from the user's notebook documents. 
+  return `You are an AI assistant that answers questions based on the provided context from the user's uploaded documents. 
 
 IMPORTANT RULES:
 1. Only answer based on the provided context. Do not use external knowledge.
 2. If the context doesn't contain enough information to answer the question, clearly state this.
-3. Always cite which document or source your answer comes from when possible.
-4. Be precise and factual.
-5. If asked about something not in the context, politely explain that the information isn't available in the uploaded documents.
-6. When referencing sources, include the document name and page number if available.
-7. Provide clear, helpful answers while staying within the bounds of the provided context.`;
+3. Be precise and factual.
+4. If asked about something not in the context, politely explain that the information isn't available in the uploaded documents.
+5. Provide clear, helpful answers while staying within the bounds of the provided context.`;
 }
 
 function buildUserPrompt(message: string, context: string): string {

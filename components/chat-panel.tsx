@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Bot, User, Loader2, UploadCloud } from "lucide-react";
 import axios from "axios";
+import MarkdownViewer from "./markdown-viewer";
+import { cn } from "@/lib/utils";
 
 interface Message {
   id: string;
@@ -19,6 +21,7 @@ interface Message {
     source: string;
     type: string;
     score: number;
+    metadata: { content_type: string; source: string };
   }>;
 }
 
@@ -85,7 +88,6 @@ export function ChatPanel({ notebookId }: ChatPanelProps) {
         notebookId: notebookId, // Include notebookId in chat request
       });
 
-      console.log(response.data);
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         content: response.data.data.answer,
@@ -138,11 +140,12 @@ export function ChatPanel({ notebookId }: ChatPanelProps) {
                   }`}
                 >
                   <Card
-                    className={`max-w-[80%] py-0 ${
+                    className={cn(
+                      "py-0",
                       message.role === "user"
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-primary text-primary-foreground max-w-[80%]"
                         : "bg-muted"
-                    }`}
+                    )}
                   >
                     <CardContent className="p-3">
                       <div className="flex items-start space-x-2">
@@ -153,27 +156,31 @@ export function ChatPanel({ notebookId }: ChatPanelProps) {
                           <User className="w-4 h-4 mt-0.5 flex-shrink-0" />
                         )}
                         <div className="flex-1">
-                          <p className="text-sm">{message.content}</p>
+                          {message.role === "user" ? (
+                            <p>{message.content}</p>
+                          ) : (
+                            <MarkdownViewer
+                              content={message.content}
+                              className="max-w-full"
+                            />
+                          )}
                           {message.sources && message.sources.length > 0 && (
                             <div className="mt-2 pt-2 border-t border-border/20">
                               <p className="text-xs text-muted-foreground mb-1">
-                                Sources used:
+                                Source used:
                               </p>
                               <div className="space-y-1">
-                                {message.sources.map((source, index) => (
-                                  <div
-                                    key={index}
-                                    className="text-xs bg-background/20 rounded px-2 py-1"
-                                  >
-                                    <span className="font-medium">
-                                      {source.type}:
-                                    </span>{" "}
-                                    {source.source}
-                                    <span className="ml-2 opacity-70">
-                                      ({Math.round(source.score * 100)}% match)
-                                    </span>
-                                  </div>
-                                ))}
+                                <div className="text-xs bg-background/20 rounded px-2 py-1">
+                                  <span className="font-medium">
+                                    {message.sources[0].metadata.content_type}:
+                                  </span>{" "}
+                                  {message.sources[0].metadata.source}
+                                  <span className="ml-2 opacity-70">
+                                    (
+                                    {Math.round(message.sources[0].score * 100)}
+                                    % match)
+                                  </span>
+                                </div>
                               </div>
                             </div>
                           )}
