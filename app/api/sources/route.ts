@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { CSVLoader } from "@langchain/community/document_loaders/fs/csv";
-import { CheerioWebBaseLoader } from "@langchain/community/document_loaders/web/cheerio";
+import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer";
 
 const vectorDB = VectorDBManager.getInstance();
 interface UploadResponse {
@@ -294,11 +294,7 @@ async function handleJSONInput(request: NextRequest): Promise<NextResponse> {
 
       try {
         // Load the webpage content
-        const loader = new CheerioWebBaseLoader(content, {
-          selector: "body",
-          // You can customize these selectors based on what content you want
-          // selector: "main, article, .content, body", // Common content selectors
-        });
+        const loader = new PuppeteerWebBaseLoader(content);
 
         const docs = await loader.load();
 

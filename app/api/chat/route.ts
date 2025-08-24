@@ -1,9 +1,22 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import VectorDBManager from "@/lib/vector-db/client";
 import { QueryError } from "@/lib/vector-db/errors";
 import { SearchResult } from "@/lib/vector-db/types";
 import { NextRequest, NextResponse } from "next/server";
 const vectorDB = VectorDBManager.getInstance();
 import OpenAI from "openai";
+
+interface ConversationMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+interface OpenAIChatCompletionRequest {
+  model: string;
+  messages: ConversationMessage[];
+  temperature: number;
+  max_tokens: number;
+}
 
 const openai = new OpenAI();
 
@@ -89,10 +102,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             role: "system",
             content: buildSystemPrompt(),
           },
-          ...conversationHistory.map((msg) => ({
-            role: msg.role,
-            content: msg.content,
-          })),
+          ...conversationHistory.map(
+            (msg: ConversationMessage): ConversationMessage => ({
+              role: msg.role,
+              content: msg.content,
+            })
+          ),
           {
             role: "user",
             content: buildUserPrompt(message, JSON.stringify(searchResults)),
@@ -100,7 +115,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         ],
         temperature: 0.7,
         max_tokens: 1000,
-      });
+      } as OpenAIChatCompletionRequest);
 
       const answer =
         completion.choices[0]?.message?.content ||
